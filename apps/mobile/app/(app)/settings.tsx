@@ -78,7 +78,7 @@ export default function SettingsScreen() {
         await runWithoutAppLock(async () => {
           await enableSmsAutoImport();
           setSmsAuto(true);
-          // One-time catch-up of the last 90 days so turning this on also imports
+          // One-time catch-up of the last 150 days so turning this on also imports
           // recent history (not just messages that arrive from now on).
           try {
             const result = await importAndSavePaymentsFromSms({
@@ -90,7 +90,7 @@ export default function SettingsScreen() {
                 "SMS import on",
                 `Added ${result.created} recent payment${
                   result.created === 1 ? "" : "s"
-                } from the last 90 days. New messages import automatically — you'll get a notification to confirm the category (Yes or pick another).`,
+                } from the last 150 days. New messages import automatically — you'll get a notification to confirm the category (Yes or pick another).`,
               );
             } else {
               Alert.alert(

@@ -85,6 +85,6 @@ node scripts/sms-fixtures/inject-sms-emulator.mjs --serial emulator-5554 --clear
 
 ## App caps to know
 
-- Default inbox scan: **last 90 days**, max **500** rows (up to 2000).
+- Default inbox scan: **last 150 days**, max **500** rows (up to 2000).
 - Import UI returns at most **120** newest parsed expenses for review.
 - After inject, use Spentd’s SMS import / auto-import to exercise the real path.

@@ -179,7 +179,7 @@ export default function SmsConsentScreen() {
 
         Alert.alert(
           "SMS watching is on",
-          "No bank or UPI messages found in the last 90 days. New payment SMS will still import automatically.",
+          "No bank or UPI messages found in the last 150 days. New payment SMS will still import automatically.",
           [{ text: "OK", onPress: goHome }],
         );
       });

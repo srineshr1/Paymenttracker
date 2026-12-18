@@ -354,7 +354,7 @@ export default function SmsImportScreen() {
     <Screen style={{ paddingTop: insets.top }}>
       <AppHeader
         title="SMS import"
-        subtitle="On-device · last 90 days"
+        subtitle="On-device · last 150 days"
         backTo="/(app)/import"
       />
 
