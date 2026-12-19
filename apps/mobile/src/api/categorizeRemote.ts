@@ -5,10 +5,7 @@
  * Never throws into call sites — timeouts and network errors yield null so
  * on-device rules remain the offline fallback.
  */
-import type {
-  CategorizeDirection,
-  CategorySlug,
-} from "@paymenttracker/shared";
+import type { CategorizeDirection, CategorySlug } from "@paymenttracker/shared";
 import { isCategorySlug } from "@paymenttracker/shared";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
@@ -43,9 +40,7 @@ function envBase(): string | null {
     "";
   if (fromEnv) return fromEnv.replace(/\/$/, "");
 
-  const extra = Constants.expoConfig?.extra as
-    | { apiUrl?: string }
-    | undefined;
+  const extra = Constants.expoConfig?.extra as { apiUrl?: string } | undefined;
   const fromExtra = extra?.apiUrl?.trim();
   if (fromExtra) return fromExtra.replace(/\/$/, "");
 
@@ -73,7 +68,9 @@ async function probe(base: string): Promise<boolean> {
       signal: ctrl.signal,
     });
     if (!res.ok) return false;
-    const body = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+    const body = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+    } | null;
     return body?.ok === true;
   } catch {
     return false;
@@ -136,7 +133,10 @@ async function postJson<T>(
   try {
     const res = await fetch(`${base}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });

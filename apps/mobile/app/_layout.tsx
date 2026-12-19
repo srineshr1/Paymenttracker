@@ -52,8 +52,12 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const splashHidden = useRef(false);
 
-  const group = segments[0];
-  const screen = segments[1];
+  // Read segments as a plain string list: without Expo's generated typed-route
+  // file (e.g. in CI) useSegments() is typed as a 1-tuple, so segments[1] fails
+  // typecheck even though nested routes do have a second segment at runtime.
+  const routeSegments: readonly string[] = segments;
+  const group = routeSegments[0];
+  const screen: string | undefined = routeSegments[1];
   const inAuth = group === "(auth)";
   const inApp = group === "(app)";
 

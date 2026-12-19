@@ -158,7 +158,10 @@ function looksLikePersonName(merchant: string): boolean {
   if (!m || m.length > 40) return false;
   // "Rahul Sharma", "A. Kumar", single-word names — not brands with digits
   if (/\d{3,}/.test(m)) return false;
-  if (/^[a-z][a-z.\s'-]{1,36}$/i.test(m) && !/\b(pvt|ltd|llp|inc|co)\b/i.test(m)) {
+  if (
+    /^[a-z][a-z.\s'-]{1,36}$/i.test(m) &&
+    !/\b(pvt|ltd|llp|inc|co)\b/i.test(m)
+  ) {
     return true;
   }
   return false;

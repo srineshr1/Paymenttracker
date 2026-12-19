@@ -101,7 +101,9 @@ if (cl) {
   lines.push(cl);
   lines.push("");
 } else {
-  lines.push("Privacy-first Android expense tracker — local vault, SMS & screenshot import.");
+  lines.push(
+    "Privacy-first Android expense tracker — local vault, SMS & screenshot import.",
+  );
   lines.push("");
 }
 
@@ -115,7 +117,9 @@ if (commits) {
 lines.push("### Install");
 lines.push("");
 lines.push("1. Download **`spentd-v" + version + ".apk`** below.");
-lines.push("2. On Android, open the file and allow **Install unknown apps** if asked.");
+lines.push(
+  "2. On Android, open the file and allow **Install unknown apps** if asked.",
+);
 lines.push("3. If Play Protect blocks it: **More details → Install anyway**.");
 lines.push("");
 
