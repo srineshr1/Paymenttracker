@@ -1,11 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/src/api/client";
 import { AppHeader } from "@/src/components/AppHeader";
@@ -120,10 +115,7 @@ export default function ChangePasscodeScreen() {
       />
 
       <View
-        style={[
-          styles.root,
-          { paddingBottom: insets.bottom + spacing.lg },
-        ]}
+        style={[styles.root, { paddingBottom: insets.bottom + spacing.lg }]}
       >
         <View style={styles.top}>
           <View style={styles.stepRow}>

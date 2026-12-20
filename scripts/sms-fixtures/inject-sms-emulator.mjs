@@ -316,7 +316,9 @@ function main() {
   // Prefer direct DB write (historical dates) when adbd can run as root.
   // Google Play / "user" images refuse root → fall back to `adb emu sms send`
   // (inbox date = now; Spentd still picks paidAt from body date strings).
-  console.log("Checking whether adbd can run as root (for historical SMS dates)...");
+  console.log(
+    "Checking whether adbd can run as root (for historical SMS dates)...",
+  );
   adb(adbPath, ["root"], { allowFail: true });
   spawnSync("sleep", ["1"]);
   adb(adbPath, ["wait-for-device"], { allowFail: true });
@@ -372,7 +374,9 @@ function injectViaEmuSms(adbPath, messages) {
 
     if ((i + 1) % 50 === 0 || i + 1 === total) {
       const sec = ((Date.now() - started) / 1000).toFixed(1);
-      console.log(`  … ${i + 1}/${total} sent (${ok} ok, ${fail} fail) [${sec}s]`);
+      console.log(
+        `  … ${i + 1}/${total} sent (${ok} ok, ${fail} fail) [${sec}s]`,
+      );
     }
 
     // Telephony provider drops bursts on Play images — pace sends.
@@ -502,10 +506,7 @@ function injectViaSqlite(adbPath, messages, { clear }) {
 
     adb(
       adbPath,
-      [
-        "shell",
-        `rm -f ${MMSSMS_DB}-wal ${MMSSMS_DB}-shm ${MMSSMS_DB}-journal`,
-      ],
+      ["shell", `rm -f ${MMSSMS_DB}-wal ${MMSSMS_DB}-shm ${MMSSMS_DB}-journal`],
       { allowFail: true },
     );
     adb(adbPath, ["push", localDb, MMSSMS_DB]);

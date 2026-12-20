@@ -32,7 +32,8 @@ const DAYS = Number(flag("days", "90"));
 const OUT = resolve(flag("out", resolve(__dirname, "sms-3months.json")));
 const SEED = Number(flag("seed", "42"));
 /** Optional total message target; scales daily volume (default: natural density). */
-const TARGET = flag("target", null) != null ? Number(flag("target", "0")) : null;
+const TARGET =
+  flag("target", null) != null ? Number(flag("target", "0")) : null;
 /** Manual density multiplier (ignored when --target is set). */
 const DENSITY_FLAG = Number(flag("density", "1"));
 
@@ -659,7 +660,8 @@ function main() {
     const naturalPerDay = 3.4;
     DENSITY = Math.max(0.05, TARGET / (DAYS * naturalPerDay));
   } else {
-    DENSITY = Number.isFinite(DENSITY_FLAG) && DENSITY_FLAG > 0 ? DENSITY_FLAG : 1;
+    DENSITY =
+      Number.isFinite(DENSITY_FLAG) && DENSITY_FLAG > 0 ? DENSITY_FLAG : 1;
   }
 
   /** @type {Array<{address:string,body:string,dateMs:number,expected:object}>} */

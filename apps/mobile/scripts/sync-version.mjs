@@ -50,6 +50,18 @@ function versionCodeFromSemver(version) {
   return Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
 }
 
+/** Re-apply Biome formatting after rewriting a JSON file (best effort). */
+function formatWithBiome(file) {
+  try {
+    execSync(`npx biome format --write ${JSON.stringify(file)}`, {
+      cwd: repoRoot,
+      stdio: "ignore",
+    });
+  } catch {
+    /* Biome not installed (e.g. production install) — leave as written. */
+  }
+}
+
 const version = resolveVersion() || "0.0.0";
 const versionCode = versionCodeFromSemver(version) ?? 1;
 
@@ -78,10 +90,20 @@ if (pkg.version !== version) {
 // 3) app.json (fallback for tools that don't evaluate app.config.js)
 const appJsonPath = path.join(root, "app.json");
 const appJson = JSON.parse(fs.readFileSync(appJsonPath, "utf8"));
+const previousVersion = appJson.expo?.version;
+const previousVersionCode = appJson.expo?.android?.versionCode;
 appJson.expo = appJson.expo || {};
 appJson.expo.version = version;
 appJson.expo.android = appJson.expo.android || {};
 appJson.expo.android.versionCode = versionCode;
-fs.writeFileSync(appJsonPath, `${JSON.stringify(appJson, null, 2)}\n`);
+// Only rewrite when the version actually changed. JSON.stringify expands
+// short arrays (e.g. blockedPermissions) that Biome keeps on one line, so an
+// unconditional rewrite made `biome ci` fail in CI on every run.
+if (previousVersion !== version || previousVersionCode !== versionCode) {
+  fs.writeFileSync(appJsonPath, `${JSON.stringify(appJson, null, 2)}\n`);
+  formatWithBiome(appJsonPath);
+}
 
-console.log(`sync-version: ${version} (versionCode ${versionCode}) → ${path.relative(repoRoot, genPath)}`);
+console.log(
+  `sync-version: ${version} (versionCode ${versionCode}) → ${path.relative(repoRoot, genPath)}`,
+);

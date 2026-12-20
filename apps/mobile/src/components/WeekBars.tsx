@@ -77,18 +77,20 @@ function DayCol({
       : 4;
 
   // Soft wash → richer accent by spend intensity
-  const fillTop = day.active || isPeak || selected
-    ? accent
-    : isDark
-      ? `rgba(201,164,108,${0.35 + ratio * 0.45})`
-      : `rgba(154,107,47,${0.28 + ratio * 0.5})`;
-  const fillBottom = day.active || isPeak || selected
-    ? isDark
-      ? "rgba(201,164,108,0.55)"
-      : "rgba(154,107,47,0.55)"
-    : isDark
-      ? `rgba(201,164,108,${0.18 + ratio * 0.25})`
-      : `rgba(154,107,47,${0.14 + ratio * 0.28})`;
+  const fillTop =
+    day.active || isPeak || selected
+      ? accent
+      : isDark
+        ? `rgba(201,164,108,${0.35 + ratio * 0.45})`
+        : `rgba(154,107,47,${0.28 + ratio * 0.5})`;
+  const fillBottom =
+    day.active || isPeak || selected
+      ? isDark
+        ? "rgba(201,164,108,0.55)"
+        : "rgba(154,107,47,0.55)"
+      : isDark
+        ? `rgba(201,164,108,${0.18 + ratio * 0.25})`
+        : `rgba(154,107,47,${0.14 + ratio * 0.28})`;
 
   const onPressIn = () => {
     scale.value = withSpring(0.96, { damping: 16, stiffness: 320 });
@@ -110,7 +112,11 @@ function DayCol({
       disabled={day.empty}
       accessibilityRole="button"
       accessibilityLabel={`${DAY_LABELS[day.dayIndex]}${
-        hasSpend ? `, ${formatINRCompact(day.amount)}` : day.empty ? ", upcoming" : ", no spend"
+        hasSpend
+          ? `, ${formatINRCompact(day.amount)}`
+          : day.empty
+            ? ", upcoming"
+            : ", no spend"
       }`}
       accessibilityState={{ selected }}
       style={styles.col}

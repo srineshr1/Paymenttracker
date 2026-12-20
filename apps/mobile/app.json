@@ -2,7 +2,7 @@
   "expo": {
     "name": "Spentd",
     "slug": "spentd",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "spentd",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.paymenttracker.ledger",
-      "versionCode": 10202,
+      "versionCode": 10203,
       "adaptiveIcon": {
         "backgroundColor": "#0E1014",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -32,9 +32,7 @@
         "android.permission.USE_FINGERPRINT",
         "android.permission.VIBRATE"
       ],
-      "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
-      ],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
       "usesCleartextTraffic": true,
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize"
