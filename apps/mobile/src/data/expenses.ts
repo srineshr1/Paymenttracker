@@ -140,8 +140,10 @@ export type ExpenseListParams = {
   to?: string;
   /** Free text; matched in memory after decryption (merchant/notes/amount/ref). */
   q?: string;
-  /** Max rows returned after filtering (1–500). */
+  /** Max rows returned after filtering (1–500). Ignored when `all` is set. */
   limit?: number;
+  /** Return every matching row, paging through the table in chunks. */
+  all?: boolean;
   /** Keep only these category ids (OR-ed with `uncategorized`). */
   categoryIds?: string[];
   /** Include rows with no category. */
@@ -150,6 +152,9 @@ export type ExpenseListParams = {
   sources?: ExpenseSource[];
   direction?: Expense["direction"];
 };
+
+/** Rows fetched per page when listing every matching expense. */
+const PAGE_SIZE = 500;
 
 const SOURCES: ExpenseSource[] = [
   "phonepe",
@@ -165,7 +170,10 @@ export async function listExpenses(
 ): Promise<{ expenses: Expense[] }> {
   const userId = await requireUserId();
   const db = await getDb();
-  const limit = Math.min(Math.max(params?.limit ?? 50, 1), 500);
+  const all = params?.all === true;
+  const limit = all
+    ? Number.POSITIVE_INFINITY
+    : Math.min(Math.max(params?.limit ?? 50, 1), 500);
   const q = params?.q?.trim() ?? "";
 
   const clauses = ["e.user_id = ?"];
@@ -202,59 +210,71 @@ export async function listExpenses(
   }
 
   // Text search happens after decryption, so scan a wider window and slice.
-  const scanLimit = q ? Math.min(Math.max(limit * 6, 300), 2000) : limit;
-  binds.push(scanLimit);
+  const scanLimit = all
+    ? PAGE_SIZE
+    : q
+      ? Math.min(Math.max(limit * 6, 300), 2000)
+      : limit;
 
-  const rows = await db.getAllAsync<
-    ExpenseRow & {
-      cat_id: string | null;
-      cat_name: string | null;
-      cat_slug: string | null;
-      cat_icon: string | null;
-      cat_color: string | null;
-    }
-  >(
-    `SELECT e.*,
+  const fetchPage = (offset: number) =>
+    db.getAllAsync<
+      ExpenseRow & {
+        cat_id: string | null;
+        cat_name: string | null;
+        cat_slug: string | null;
+        cat_icon: string | null;
+        cat_color: string | null;
+      }
+    >(
+      `SELECT e.*,
             c.id as cat_id, c.name as cat_name, c.slug as cat_slug,
             c.icon as cat_icon, c.color as cat_color
      FROM expenses e
      LEFT JOIN categories c ON c.id = e.category_id
      WHERE ${clauses.join(" AND ")}
-     ORDER BY e.paid_at DESC
-     LIMIT ?`,
-    ...binds,
-  );
+     ORDER BY e.paid_at DESC, e.id DESC
+     LIMIT ? OFFSET ?`,
+      ...binds,
+      scanLimit,
+      offset,
+    );
 
   const expenses: Expense[] = [];
-  for (const row of rows) {
-    const cat: CategoryRow | null =
-      row.cat_id && row.cat_name
-        ? {
-            id: row.cat_id,
-            name: row.cat_name,
-            slug: row.cat_slug ?? "",
-            icon: row.cat_icon ?? "tag",
-            color: row.cat_color ?? "#C4A574",
-          }
-        : null;
-    const exp = await decryptExpense(row, cat);
-    if (
-      q &&
-      !matchesExpenseSearch(
-        {
-          merchant: exp.merchant,
-          notes: exp.notes,
-          amount: exp.amount,
-          categoryName: exp.category?.name ?? null,
-          upiRef: exp.upiRef,
-        },
-        q,
-      )
-    ) {
-      continue;
+  let offset = 0;
+  while (expenses.length < limit) {
+    const rows = await fetchPage(offset);
+    offset += rows.length;
+    for (const row of rows) {
+      const cat: CategoryRow | null =
+        row.cat_id && row.cat_name
+          ? {
+              id: row.cat_id,
+              name: row.cat_name,
+              slug: row.cat_slug ?? "",
+              icon: row.cat_icon ?? "tag",
+              color: row.cat_color ?? "#C4A574",
+            }
+          : null;
+      const exp = await decryptExpense(row, cat);
+      if (
+        q &&
+        !matchesExpenseSearch(
+          {
+            merchant: exp.merchant,
+            notes: exp.notes,
+            amount: exp.amount,
+            categoryName: exp.category?.name ?? null,
+            upiRef: exp.upiRef,
+          },
+          q,
+        )
+      ) {
+        continue;
+      }
+      expenses.push(exp);
+      if (expenses.length >= limit) break;
     }
-    expenses.push(exp);
-    if (expenses.length >= limit) break;
+    if (!all || rows.length < scanLimit) break;
   }
 
   return { expenses };

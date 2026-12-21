@@ -45,8 +45,8 @@ export async function buildExpensesCsv(expenses: Expense[]): Promise<string> {
 export async function exportExpensesShare(
   format: "csv" | "json" = "csv",
 ): Promise<{ count: number }> {
-  const { expenses } = await listExpenses({ limit: 200 });
-  // Pull more pages if needed (simple second fetch with higher limit already max 200)
+  // Page through every expense so large histories are never truncated.
+  const { expenses } = await listExpenses({ all: true });
 
   const stamp = new Date().toISOString().slice(0, 10);
   const dir = FileSystem.cacheDirectory;
