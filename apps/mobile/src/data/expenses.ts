@@ -1,6 +1,7 @@
 import {
   type Category,
   createExpenseSchema,
+  dayKey,
   type Expense,
   type ExpenseSource,
   type MonthSummary,
@@ -96,11 +97,11 @@ async function loadCategory(id: string | null): Promise<CategoryRow | null> {
 
 function dayBounds(paidAt: Date): { start: string; end: string } {
   const y = paidAt.getFullYear();
-  const m = String(paidAt.getMonth() + 1).padStart(2, "0");
-  const d = String(paidAt.getDate()).padStart(2, "0");
+  const m = paidAt.getMonth();
+  const d = paidAt.getDate();
   return {
-    start: `${y}-${m}-${d}T00:00:00.000`,
-    end: `${y}-${m}-${d}T23:59:59.999`,
+    start: new Date(y, m, d, 0, 0, 0, 0).toISOString(),
+    end: new Date(y, m, d, 23, 59, 59, 999).toISOString(),
   };
 }
 
@@ -487,9 +488,9 @@ export async function createExpensesBatch(items: CreateInput[]): Promise<{
     }
     const data = parsed.data;
     const paidAt = new Date(data.paidAt);
-    const key = `${data.merchant.trim().toLowerCase()}|${data.amount}|${paidAt
-      .toISOString()
-      .slice(0, 10)}`;
+    const key = `${data.merchant.trim().toLowerCase()}|${data.amount}|${dayKey(
+      paidAt.toISOString(),
+    )}`;
 
     if (seenKeys.has(key)) {
       skipped.push({
