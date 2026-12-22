@@ -119,11 +119,13 @@ export function resolveMerchant(
 
 export function dayKey(iso: string | null | undefined): string {
   if (!iso) return "unknown";
-  try {
-    return new Date(iso).toISOString().slice(0, 10);
-  } catch {
-    return "unknown";
-  }
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "unknown";
+  // Local calendar date (not UTC) so 00:00-05:30 IST payments stay on their day.
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 /** Safe ISO paidAt for batch payloads (invalid dates fall back to now). */
