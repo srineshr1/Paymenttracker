@@ -109,6 +109,7 @@ async function findSoftDuplicate(
   merchant: string,
   amount: string,
   paidAt: Date,
+  upiRef: string | null = null,
 ): Promise<ExpenseRow | null> {
   const db = await getDb();
   const { start, end } = dayBounds(paidAt);
@@ -123,10 +124,15 @@ async function findSoftDuplicate(
 
   const norm = merchant.trim().toLowerCase();
   for (const row of rows) {
-    const [m, a] = await Promise.all([
+    const [m, a, existingRef] = await Promise.all([
       openString(row.merchant_enc),
       openString(row.amount_enc),
+      row.upi_ref_enc ? openString(row.upi_ref_enc) : Promise.resolve(null),
     ]);
+    // Different non-empty UPI refs mean separate real payments.
+    const refA = upiRef?.trim().toLowerCase();
+    const refB = existingRef?.trim().toLowerCase();
+    if (refA && refB && refA !== refB) continue;
     if ((m ?? "").trim().toLowerCase() === norm && (a ?? "") === amount) {
       return row;
     }
@@ -358,6 +364,7 @@ async function insertExpense(
       data.merchant,
       data.amount,
       paidAt,
+      upiRef,
     );
     if (soft) {
       throw new LocalDataError(
