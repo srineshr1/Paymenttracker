@@ -82,6 +82,22 @@ function isDbDeadError(err: unknown): boolean {
   );
 }
 
+/**
+ * True only when SQLite reports the file itself is corrupt / not a database.
+ * Transient failures (locked, I/O, disk full, permissions, dead handles) must
+ * never delete the file, since that would wipe every stored expense.
+ */
+function isDbCorruptionError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    msg.includes("file is not a database") ||
+    msg.includes("not a database") ||
+    msg.includes("malformed") ||
+    msg.includes("sqlite_corrupt") ||
+    msg.includes("sqlite_notadb")
+  );
+}
+
 async function migrate(db: SQLite.SQLiteDatabase) {
   // Avoid WAL on some Android/Expo Go builds (can leave a flaky native handle).
   await db.execAsync("PRAGMA journal_mode = DELETE;");
@@ -193,6 +209,7 @@ async function openFresh(): Promise<SQLite.SQLiteDatabase> {
 
 /**
  * Shared SQLite connection. Recovers from closed / NPE handles automatically.
+ * The database file is only deleted and recreated on real corruption errors.
  */
 export async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (dbInstance) {
@@ -216,6 +233,11 @@ export async function getDb(): Promise<SQLite.SQLiteDatabase> {
         return db;
       } catch (err) {
         dbInstance = null;
+        // Only recreate the file when it is actually corrupt; otherwise
+        // surface the error and keep the user's data intact.
+        if (!isDbCorruptionError(err)) {
+          throw err;
+        }
         // One recovery attempt: delete corrupt file and recreate
         try {
           await SQLite.deleteDatabaseAsync(DB_NAME);
