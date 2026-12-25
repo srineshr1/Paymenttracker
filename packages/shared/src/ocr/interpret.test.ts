@@ -4,8 +4,10 @@ import {
   extractAvailableBalance,
   extractBestAmount,
   extractBestMerchant,
+  extractDateSmart,
   interpretTransactionText,
 } from "./interpret";
+import { extractPaidAt } from "./shared";
 
 describe("extractBestAmount — picks txn amount over distractors", () => {
   it("picks bare amount after debited by (no currency)", () => {
@@ -225,5 +227,81 @@ describe("interpretTransactionText — confidence + dates", () => {
   it("caps confidence for non-payment text", () => {
     const r = interpretTransactionText("Meeting at 5pm, bring Rs 200 cash");
     assert.ok(r.confidence <= 0.4, `confidence ${r.confidence}`);
+  });
+});
+
+describe("extractDateSmart — rejects impossible OCR/SMS dates", () => {
+  const fallbackMs = new Date(2026, 6, 18, 9, 0, 0).getTime();
+  const fallbackIso = new Date(fallbackMs).toISOString();
+
+  it("falls back to the receive time for 31/02/26 instead of rolling to March", () => {
+    assert.equal(
+      extractDateSmart("Rs 10 debited on 31/02/26", fallbackMs),
+      fallbackIso,
+    );
+  });
+
+  it("falls back for month 13 (05/13/26) instead of rolling into next year", () => {
+    assert.equal(
+      extractDateSmart("Rs 10 debited on 05/13/26", fallbackMs),
+      fallbackIso,
+    );
+  });
+
+  it("falls back for day 32 (32-12-2026) instead of rolling to 1 Jan", () => {
+    assert.equal(
+      extractDateSmart("Rs 10 debited on 32-12-2026", fallbackMs),
+      fallbackIso,
+    );
+  });
+
+  it("falls back when the clock time is impossible (45:70)", () => {
+    assert.equal(
+      extractDateSmart("Rs 10 debited on 17/07/2026 45:70", fallbackMs),
+      fallbackIso,
+    );
+    assert.equal(extractPaidAt("Rs 10 debited on 17/07/2026 45:70"), null);
+  });
+
+  it("rejects 31 Feb and non-leap 29 Feb in named-month dates", () => {
+    assert.equal(extractPaidAt("Paid on 31 Feb 2026"), null);
+    assert.equal(extractPaidAt("Paid on 29 Feb 2025"), null);
+    assert.equal(
+      extractDateSmart("Paid on 31 Feb 2026", fallbackMs),
+      fallbackIso,
+    );
+  });
+
+  it("returns null for an impossible date when there is no fallback", () => {
+    assert.equal(extractDateSmart("Rs 10 debited on 31/02/26"), null);
+  });
+
+  it("keeps valid dates, including leap day and midnight/noon clocks", () => {
+    const short = extractDateSmart("Rs 10 debited on 17/07/26", fallbackMs);
+    assert.ok(short);
+    const d = new Date(short);
+    assert.equal(d.getFullYear(), 2026);
+    assert.equal(d.getMonth(), 6);
+    assert.equal(d.getDate(), 17);
+
+    const timed = extractPaidAt("Rs 10 debited on 17/07/2026 11:32");
+    assert.ok(timed);
+    const t = new Date(timed);
+    assert.equal(t.getDate(), 17);
+    assert.equal(t.getMonth(), 6);
+    assert.equal(t.getHours(), 11);
+    assert.equal(t.getMinutes(), 32);
+
+    const leap = extractPaidAt("Paid on 29 Feb 2024");
+    assert.ok(leap);
+    const l = new Date(leap);
+    assert.equal(l.getFullYear(), 2024);
+    assert.equal(l.getMonth(), 1);
+    assert.equal(l.getDate(), 29);
+
+    const named = extractDateSmart("Paid on 17Jul26", fallbackMs);
+    assert.ok(named);
+    assert.equal(new Date(named).getDate(), 17);
+    assert.equal(new Date(named).getMonth(), 6);
   });
 });
