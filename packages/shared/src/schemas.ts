@@ -54,7 +54,10 @@ export const createExpenseSchema = z.object({
       z
         .string()
         .regex(/^\d+(\.\d{1,2})?$/, "Invalid amount")
-        .refine((v) => Number(v) > 0, "Amount must be greater than zero"),
+        .refine((v) => Number(v) > 0, "Amount must be greater than zero")
+        // Store "250" and "250.0" as "250.00" so duplicate checks that compare
+        // amount strings treat edited/reviewed amounts the same as parsed ones.
+        .transform((v) => Number(v).toFixed(2)),
     ),
   currency: z.string().default("INR"),
   direction: directionSchema.default("debit"),
