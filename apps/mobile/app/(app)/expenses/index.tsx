@@ -66,7 +66,7 @@ export default function ExpensesListScreen() {
         const { from, to } = rangeToBounds(active.range);
         const [expRes, catRes] = await Promise.all([
           api.listExpenses({
-            limit: 200,
+            all: true,
             q: query.trim() || undefined,
             sources: active.sources.length ? active.sources : undefined,
             direction:
