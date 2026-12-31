@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isJunk, isJunkForAutoImport, resolveMerchant } from "./quality";
+import {
+  dayKey,
+  isJunk,
+  isJunkForAutoImport,
+  resolveMerchant,
+} from "./quality";
 import type { ParsedExpense } from "./types.js";
 
 function make(over: Partial<ParsedExpense>): ParsedExpense {
@@ -143,5 +148,19 @@ describe("resolveMerchant", () => {
       resolveMerchant(make({ merchant: null, rawText: "Rs 50 debited" })),
       "UPI payment",
     );
+  });
+});
+
+describe("dayKey", () => {
+  it("uses the local calendar date, not UTC", () => {
+    const earlyMorning = new Date(2026, 6, 17, 0, 30).toISOString();
+    const lateNight = new Date(2026, 6, 17, 23, 45).toISOString();
+    assert.equal(dayKey(earlyMorning), "2026-07-17");
+    assert.equal(dayKey(lateNight), "2026-07-17");
+  });
+
+  it("handles missing and invalid input", () => {
+    assert.equal(dayKey(null), "unknown");
+    assert.equal(dayKey("not a date"), "unknown");
   });
 });
