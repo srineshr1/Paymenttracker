@@ -13,6 +13,7 @@ import {
   extractDirection,
   extractPaidAt,
   extractStatus,
+  localDateFromParts,
   normalizeOcrText,
   normalizeSmsText,
   parseAmountToken,
@@ -280,8 +281,8 @@ export function extractDateSmart(
     const ampm = m[7]?.toLowerCase();
     if (ampm === "pm" && hour < 12) hour += 12;
     if (ampm === "am" && hour === 12) hour = 0;
-    const d = new Date(year, month, day, hour, minute, 0);
-    if (!Number.isNaN(d.getTime())) return d.toISOString();
+    const d = localDateFromParts(year, month, day, hour, minute);
+    if (d) return d.toISOString();
   }
 
   const reMon =
@@ -295,8 +296,8 @@ export function extractDateSmart(
     const hour = m2[4] != null ? Number(m2[4]) : 12;
     const minute = m2[5] != null ? Number(m2[5]) : 0;
     if (month !== undefined) {
-      const d = new Date(year, month, day, hour, minute, 0);
-      if (!Number.isNaN(d.getTime())) return d.toISOString();
+      const d = localDateFromParts(year, month, day, hour, minute);
+      if (d) return d.toISOString();
     }
   }
 

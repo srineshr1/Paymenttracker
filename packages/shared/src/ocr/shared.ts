@@ -367,6 +367,35 @@ export function extractRelativePaidAt(
   return null;
 }
 
+/**
+ * Build a local Date from calendar parts, or null when the parts are impossible.
+ * `new Date(y, m, d, h, min)` silently rolls overflow forward (31/02 -> 3 Mar,
+ * month 13 -> next January, 45:70 -> the next day), so reject out-of-range
+ * parts and require the constructed date to keep the same year, month and day.
+ */
+export function localDateFromParts(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): Date | null {
+  if (day < 1 || day > 31) return null;
+  if (month < 0 || month > 11) return null;
+  if (hour < 0 || hour > 23) return null;
+  if (minute < 0 || minute > 59) return null;
+  const d = new Date(year, month, day, hour, minute, 0);
+  if (Number.isNaN(d.getTime())) return null;
+  if (
+    d.getFullYear() !== year ||
+    d.getMonth() !== month ||
+    d.getDate() !== day
+  ) {
+    return null;
+  }
+  return d;
+}
+
 export function extractPaidAt(text: string): string | null {
   const relative = extractRelativePaidAt(text);
   if (relative) return relative;
@@ -385,8 +414,8 @@ export function extractPaidAt(text: string): string | null {
     if (month === undefined) return null;
     if (ampm === "pm" && hour < 12) hour += 12;
     if (ampm === "am" && hour === 12) hour = 0;
-    const d = new Date(year, month, day, hour, minute, 0);
-    if (!Number.isNaN(d.getTime())) return d.toISOString();
+    const d = localDateFromParts(year, month, day, hour, minute);
+    if (d) return d.toISOString();
   }
 
   // 17/07/2026 11:32
@@ -398,8 +427,8 @@ export function extractPaidAt(text: string): string | null {
     const year = Number(m2[3]);
     const hour = Number(m2[4]);
     const minute = Number(m2[5]);
-    const d = new Date(year, month, day, hour, minute, 0);
-    if (!Number.isNaN(d.getTime())) return d.toISOString();
+    const d = localDateFromParts(year, month, day, hour, minute);
+    if (d) return d.toISOString();
   }
 
   // 17 Jul 2026 (date only)
@@ -410,8 +439,8 @@ export function extractPaidAt(text: string): string | null {
     const month = MONTHS[m3[2].toLowerCase()];
     const year = Number(m3[3]);
     if (month === undefined) return null;
-    const d = new Date(year, month, day, 12, 0, 0);
-    if (!Number.isNaN(d.getTime())) return d.toISOString();
+    const d = localDateFromParts(year, month, day, 12, 0);
+    if (d) return d.toISOString();
   }
 
   return null;
