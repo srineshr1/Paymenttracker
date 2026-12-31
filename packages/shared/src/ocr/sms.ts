@@ -127,7 +127,9 @@ export function paymentDedupeKeys(parsed: ParsedExpense): string[] {
   if (parsed.upiRef) {
     keys.push(`upi:${parsed.upiRef.trim().toLowerCase()}`);
   }
-  if (parsed.amount) {
+  // A payment with its own UPI ref is identified by that ref; the day key
+  // would wrongly merge separate same-merchant, same-amount payments.
+  if (parsed.amount && !parsed.upiRef?.trim()) {
     const day = dayKey(parsed.paidAt);
     const merch = (parsed.merchant ?? "").trim().toLowerCase();
     if (merch) keys.push(`day:${merch}|${parsed.amount}|${day}`);
@@ -135,12 +137,19 @@ export function paymentDedupeKeys(parsed: ParsedExpense): string[] {
   return keys;
 }
 
-/** Same amount + direction within ±5 minutes (bank + UPI app twin SMS). */
+/**
+ * Same amount + direction within ±5 minutes (bank + UPI app twin SMS).
+ * Payments with different non-empty UPI refs are never duplicates.
+ */
 export function isSoftDuplicatePayment(
   a: ParsedExpense,
   b: ParsedExpense,
 ): boolean {
   if (!a.amount || !b.amount || a.amount !== b.amount) return false;
+  const refA = a.upiRef?.trim().toLowerCase();
+  const refB = b.upiRef?.trim().toLowerCase();
+  // Two different non-empty refs are two real payments.
+  if (refA && refB && refA !== refB) return false;
   if ((a.direction ?? "debit") !== (b.direction ?? "debit")) return false;
   const ta = a.paidAt ? Date.parse(a.paidAt) : Number.NaN;
   const tb = b.paidAt ? Date.parse(b.paidAt) : Number.NaN;

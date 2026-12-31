@@ -10,6 +10,7 @@ import {
   isSoftDuplicatePayment,
   parseSmsMessage,
   parseSmsMessages,
+  paymentDedupeKeys,
 } from "./sms";
 
 const HDFC = `HDFC Bank: Rs.450.00 debited from A/c **1234 on 17-07-26 to VPA swiggy@ybl. UPI Ref 417612345678. Not you? Call 18002586161`;
@@ -414,6 +415,53 @@ describe("extractAvailableBalance — bank footers", () => {
   });
 });
 
+describe("dedupe — distinct vs missing UPI refs", () => {
+  const base = {
+    ...parseSmsMessage({ body: HDFC }),
+    amount: "450.00",
+    merchant: "Swiggy",
+    direction: "debit" as const,
+  };
+
+  it("keeps two payments with different UPI refs", () => {
+    const a = {
+      ...base,
+      paidAt: "2026-07-17T10:00:00.000Z",
+      upiRef: "111111111111",
+    };
+    const b = {
+      ...base,
+      paidAt: "2026-07-17T10:01:00.000Z",
+      upiRef: "222222222222",
+    };
+    assert.equal(isSoftDuplicatePayment(a, b), false);
+    assert.deepEqual(
+      paymentDedupeKeys(a).filter((k) => paymentDedupeKeys(b).includes(k)),
+      [],
+    );
+    const { unique, duplicates } = dedupeParsedExpenses([a, b]);
+    assert.equal(unique.length, 2);
+    assert.equal(duplicates.length, 0);
+  });
+
+  it("still collapses when one ref is missing", () => {
+    const a = {
+      ...base,
+      paidAt: "2026-07-17T10:00:00.000Z",
+      upiRef: "111111111111",
+    };
+    const b = { ...base, paidAt: "2026-07-17T10:01:00.000Z", upiRef: null };
+    assert.equal(isSoftDuplicatePayment(a, b), true);
+    assert.equal(dedupeParsedExpenses([a, b]).unique.length, 1);
+  });
+
+  it("still collapses when both refs are missing", () => {
+    const a = { ...base, paidAt: "2026-07-17T10:00:00.000Z", upiRef: null };
+    const b = { ...base, paidAt: "2026-07-17T10:01:00.000Z", upiRef: null };
+    assert.equal(isSoftDuplicatePayment(a, b), true);
+  });
+});
+
 describe("dedupe — UPI twin SMS", () => {
   it("collapses PhonePe + bank with same amount and close timestamps", () => {
     const bank = {
@@ -426,12 +474,12 @@ describe("dedupe — UPI twin SMS", () => {
     };
     const app = {
       ...parseSmsMessage({
-        body: "PhonePe: Paid Rs.450.00 to Swiggy. UPI Ref 999999999999. Debited from HDFC",
+        body: "PhonePe: Paid Rs.450.00 to Swiggy. UPI Ref 417612345678. Debited from HDFC",
       }),
       amount: "450.00",
       direction: "debit" as const,
       paidAt: "2026-07-17T10:01:30.000Z",
-      upiRef: "999999999999",
+      upiRef: "417612345678",
       availableBalance: null,
     };
     assert.equal(isSoftDuplicatePayment(bank, app), true);
@@ -477,7 +525,7 @@ describe("classifySmsMessages", () => {
         dateMs: Date.parse("2026-07-17T10:00:00.000Z"),
       },
       {
-        body: "PhonePe: Paid Rs.450.00 to Swiggy. UPI Ref 888888888888. Debited from HDFC Bank XX1234",
+        body: "PhonePe: Paid Rs.450.00 to Swiggy. UPI Ref 417612345678. Debited from HDFC Bank XX1234",
         address: "AD-PHONPE",
         dateMs: Date.parse("2026-07-17T10:02:00.000Z"),
       },
